@@ -1,0 +1,9 @@
+reflex>=0.8,<0.9
+crafter==1.8.3
+numpy==1.26.4
+pillow>=10
+psutil>=5.9
+matplotlib>=3.8
+pytest>=8
+greenlet>=3
+tqdm>=4.66

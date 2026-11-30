@@ -1,0 +1,13 @@
+assets/external/
+*.py[cod]
+.states
+*.db
+.web
+.web/
+.states/
+.runtime/
+__pycache__/
+.pytest_cache/
+assets/
+reflex.db
+*.log

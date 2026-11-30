@@ -7,6 +7,7 @@ MUJOCO_LOG.TXT
 
 # Local experiment outputs can be very large. Keep curated summaries only.
 logs/crafter_*/
+logs/ui_*/
 logs/batch_comparison/*.csv
 logs/batch_comparison/*.json
 logs/batch_comparison/*.png

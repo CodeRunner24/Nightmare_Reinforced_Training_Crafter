@@ -115,6 +115,8 @@ telemetry files are intentionally excluded from Git.
 
 ## Project files
 
+- [Reflex training dashboard](dashboard/README.md) with live Crafter rendering,
+  training progress and ETA, checkpoints, and the approved seed order.
 - [`setup/README.md`](setup/README.md): WSL2 installation and environment notes
 - [`setup/profile_memory.py`](setup/profile_memory.py): bounded Crafter memory
   and speed profiling
@@ -126,24 +128,21 @@ telemetry files are intentionally excluded from Git.
 
 ## Current status
 
-Completed:
+Nightmare Training is implemented. Both Seed 0 runs completed 100,000 Crafter
+steps with batch 14, a 20,000-transition replay buffer, and a saved final
+checkpoint. The table uses episodes completed during training.
 
-- Crafter installation and environment verification;
-- real DreamerV3 GPU training;
-- loss and parameter updates;
-- clean 5K batch 12, 14 and 16 resource pilots;
-- replay memory measurement.
+| Seed 0 metric | DreamerV3 baseline | Nightmare Training |
+| --- | ---: | ---: |
+| Achievement Score | 2.36% | 2.77% |
+| Mean episode return | 2.48 | 2.87 |
+| Mean episode return in the last 20K steps | 2.79 | 3.48 |
+| Achievements unlocked | 9 / 22 | 10 / 22 |
 
-Not completed yet:
+![Seed 0 reward and achievement scores in 20K-step windows](docs/seed0_training_comparison_100k.png)
 
-- Nightmare Training implementation;
-- 100K baseline runs;
-- 100K baseline-versus-extension comparison;
-- three-seed evaluation;
-- final Crafter score comparison with the published DreamerV3 result.
-
-The current measurements validate the setup and resource plan. They do not
-yet establish a performance improvement.
+The first matched seed favored Nightmare Training. Seeds 1 and 2 and the
+separate 30-episode evaluations of each final checkpoint remain to be run.
 
 ## Reference
 

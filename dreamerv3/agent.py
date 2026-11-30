@@ -11,6 +11,7 @@ import numpy as np
 import optax
 
 from . import rssm
+from .nightmare import select_starts, align_bootstrap
 
 f32 = jnp.float32
 i32 = jnp.int32
@@ -89,6 +90,8 @@ class Agent(embodied.jax.Agent):
   @property
   def ext_space(self):
     spaces = {}
+    if self.config.nightmare.enabled:
+      spaces['is_danger'] = elements.Space(bool)
     spaces['consec'] = elements.Space(np.int32)
     spaces['stepid'] = elements.Space(np.uint8, 20)
     if self.config.replay_context:
@@ -189,10 +192,19 @@ class Agent(embodied.jax.Agent):
     K = min(self.config.imag_last or T, T)
     H = self.config.imag_length
     starts = self.dyn.starts(dyn_entries, dyn_carry, K)
+    start_indices = None
+    if self.config.nightmare.enabled:
+      eligible = obs['is_danger'][:, -K:] & ~obs['is_terminal'][:, -K:]
+      start_indices, sampling_metrics = select_starts(
+          eligible, nj.seed(), self.config.nightmare.fraction)
+      starts = jax.tree.map(lambda x: x[start_indices], starts)
+      metrics.update(sampling_metrics)
     policyfn = lambda feat: sample(self.pol(self.feat2tensor(feat), 1))
     _, imgfeat, imgprevact = self.dyn.imagine(starts, policyfn, H, training)
     first = jax.tree.map(
         lambda x: x[:, -K:].reshape((B * K, 1, *x.shape[2:])), repfeat)
+    if start_indices is not None:
+      first = jax.tree.map(lambda x: x[start_indices], first)
     imgfeat = concat([sg(first, skip=self.config.ac_grads), sg(imgfeat)], 1)
     lastact = policyfn(jax.tree.map(lambda x: x[:, -1], imgfeat))
     lastact = jax.tree.map(lambda x: x[:, None], lastact)
@@ -220,6 +232,12 @@ class Agent(embodied.jax.Agent):
       feat = sg(repfeat, skip=self.config.repval_grad)
       last, term, rew = [obs[k] for k in ('is_last', 'is_terminal', 'reward')]
       boot = imgloss_out['ret'][:, 0].reshape(B, K)
+      if start_indices is not None:
+        offset, scale = self.valnorm.stats()
+        original_values = self.val(self.feat2tensor(repfeat), 2).pred()[:, -K:] * scale + offset
+        boot, coverage = align_bootstrap(
+            start_indices, imgloss_out['ret'][:, 0], sg(original_values))
+        metrics['nightmare/bootstrap_coverage'] = coverage
       feat, last, term, rew, boot = jax.tree.map(
           lambda x: x[:, -K:], (feat, last, term, rew, boot))
       inp = self.feat2tensor(feat)
@@ -317,6 +335,8 @@ class Agent(embodied.jax.Agent):
     prepend = lambda x, y: jnp.concatenate([x[:, None], y[:, :-1]], 1)
     prevact = {k: prepend(prevact[k], data[k]) for k in self.act_space}
     if not self.config.replay_context:
+      if self.config.nightmare.enabled:
+        obs['is_danger'] = data['is_danger']
       return carry, obs, prevact, stepid
 
     K = self.config.replay_context
@@ -337,6 +357,8 @@ class Agent(embodied.jax.Agent):
         lambda normal, replay: nn.where(first_chunk, replay, normal),
         (carry, rhs(obs), rhs(prevact), rhs(stepid)),
         (rep_carry, rep_obs, rep_prevact, rep_stepid))
+    if self.config.nightmare.enabled:
+      obs['is_danger'] = rhs(data['is_danger'])
     return carry, obs, prevact, stepid
 
   def _make_opt(
