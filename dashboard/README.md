@@ -24,6 +24,15 @@ Sağlık kontrolü: http://localhost:8050/lab/health
 
 İlk production derlemesi birkaç dakika sürebilir. Terminalde `App Running` mesajını bekleyin. Sunucu terminalini açık tutun. Uygulamayı kapatmadan önce çalışan GPU run'ını panelden durdurun; checkpoint kaydının bitmesini bekleyin.
 
+Windows `3050` portunu ayırmışsa ve `8050/lab/health` yanıt veriyorsa, derlenmiş arayüzü başka bir porttan sunabilirsiniz. Proje kökünden bir WSL Ubuntu terminalinde çalıştırın.
+
+```bash
+cd dashboard/.web
+"$HOME/.local/share/reflex/bun/bin/bun" run prod --port 3150
+```
+
+Bu arayüz mevcut backend'e bağlanır. [Eğitim Merkezi'ni açın](http://localhost:3150/training/).
+
 ## Sunum için
 
 1. **Crafter Arena:** `Yeni dünya` ile gerçek Crafter ortamını açın. Yönler, etkileşim, uyku ve 17 aksiyon kullanılabilir. `Rastgele ajan` eğitim almamış bir kontrol örneğidir.
@@ -46,8 +55,11 @@ Manuel oyun / rastgele ajan, eğitim sırasında oynayan ajan ve checkpoint değ
 - Yeni worker Crafter ortam seed'ini de config seed'ine bağlar. Upstream Crafter config'i bunu kendiliğinden yapmıyor. Eski pilotların seed protokolü değişmez.
 - GPU için aynı anda bir panel run'ı kabul edilir. Başka araçların başlattığı GPU işleri otomatik yönetilmez; aygıt toplam GPU kullanımı üstte gösterilir.
 - Başlatılan her run yeni `logs/ui_*` klasörüne yazılır. Eski loglar ve checkpoint'ler yeniden kullanılmaz veya üzerine yazılmaz.
+- Eğitim başlangıçta bir 0. adım checkpoint'i, ardından yaklaşık 10 dakikada bir checkpoint yazar. Beklenmedik bir Windows kapanışından sonra `ckpt/latest` son kaydı gösterir. Terminalde görünen son adım, checkpoint'te kayıtlı adımdan ileride olabilir. Eğitim Merkezi'ndeki **Eğitimi başlat** düğmesi yeni bir koşu açar.
 - Durdurma SIGTERM ile istenir. Worker, uygun eğitim checkpoint'ini kaydeder; bu sırada durum kısa süre `running` kalabilir. Durdurma düğmesine tekrar basmak ikinci sinyal göndermez.
 - Başlangıçta en az 8 GiB boş disk ve 3 GiB kullanılabilir WSL RAM aranır. İzleyici RAM 2 GiB veya disk 5 GiB altına inerse durdurma ister. Bu eşikler uzun koşunun başarılı olacağını garanti etmez.
+
+Crafter'da iki yöntem de `policy.unimix = 0.01` ve `agent.imag_loss.actent = 0.0003` kullanır. Aksiyonlar, öğrenilen policy'nin %99'u ile eşit olasılıklı dağılımın %1'inin karışımından örneklenir. `actent`, actor eğitimindeki entropi bonusunun katsayısıdır. Nightmare'in %25 kotası hayali rollout başlangıçlarına uygulanır.
 
 Run klasörü:
 
